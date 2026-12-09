@@ -176,14 +176,20 @@ def gravar_carga(registros, caminho_saida):
         c.fill = PatternFill("solid", fgColor="1F4E78")
         c.alignment = Alignment(horizontal="center", vertical="center")
 
-    for reg in registros:
-        ws.append(list(reg))
+    for matricula, data_ini, data_fim, hora_ini, hora_fim in registros:
+        # Todas as colunas são gravadas como texto (formato "@")
+        ws.append(
+            [
+                str(matricula),
+                data_ini.strftime("%d/%m/%Y"),
+                data_fim.strftime("%d/%m/%Y"),
+                str(hora_ini),
+                str(hora_fim),
+            ]
+        )
         linha = ws.max_row
-        ws.cell(linha, 1).number_format = "@"
-        ws.cell(linha, 2).number_format = "dd/mm/yyyy"
-        ws.cell(linha, 3).number_format = "dd/mm/yyyy"
-        ws.cell(linha, 4).number_format = "@"
-        ws.cell(linha, 5).number_format = "@"
+        for col in range(1, 6):
+            ws.cell(linha, col).number_format = "@"
 
     for col, largura in LARGURAS.items():
         ws.column_dimensions[col].width = largura
