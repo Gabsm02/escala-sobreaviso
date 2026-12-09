@@ -1,12 +1,3 @@
-"""
-Lê a planilha "Escala Sobreaviso" e gera a planilha "Carga_Sobreaviso_MM_AAAA.xlsx".
-
-Uso:
-    python index.py                                  # usa a 1ª "Escala Sobreaviso*.xlsx" da pasta
-    python index.py "Escala Sobreaviso AL_BA_SE_Dezembro_26.xlsx"
-    python index.py escala.xlsx --mes 12 --ano 2026 --saida minha_carga.xlsx
-"""
-
 import argparse
 import re
 import sys
@@ -19,10 +10,16 @@ from openpyxl.styles import Alignment, Font, PatternFill
 
 MATRICULAS = {
     "Jobson Moura Silva": "00017311",
-    "Edmarcos Alves Da Silva": "00012345",
-    "Wallace Barbosa da Silva Junior": "03525512",
-    "Flavia de Carvalho Silva": "03509488",
-    "Eduardo Melo Santos": "000564327",
+    "Edmarcos Alves Da Silva": "00064207",
+    "Wallace Barbosa Da Silva Junior": "00104498",
+    "Flavia De Carvalho Silva": "00065233",
+    "Eduardo Melo Santos": "000123456",
+    "Edson Shin Iti Shimada": "00034185",
+    "IRONE AGUIAR PINHEIRO": "00071972",
+    "JORGE RIOS FERREIRA": "03509488",
+    "RUBEVALDO DE ARAUJO OLIVEIRA": "00071982",
+    "WELDEM CARLOS PENTEADO": "00071067",
+    "WILLIAM SOUZA SANTOS": "03525512",
 }
 
 # Períodos de sobreaviso dentro de um dia
@@ -40,8 +37,18 @@ CODIGOS = {
 }
 
 MESES = {
-    "janeiro": 1, "fevereiro": 2, "marco": 3, "abril": 4, "maio": 5, "junho": 6,
-    "julho": 7, "agosto": 8, "setembro": 9, "outubro": 10, "novembro": 11, "dezembro": 12,
+    "janeiro": 1,
+    "fevereiro": 2,
+    "marco": 3,
+    "abril": 4,
+    "maio": 5,
+    "junho": 6,
+    "julho": 7,
+    "agosto": 8,
+    "setembro": 9,
+    "outubro": 10,
+    "novembro": 11,
+    "dezembro": 12,
 }
 
 DIAS_SEMANA = ["seg", "ter", "qua", "qui", "sex", "sab", "dom"]
@@ -119,10 +126,14 @@ def ler_escala(caminho, mes, ano):
             continue
 
         matricula = MATRICULAS_NORM.get(normalizar(nome))
-        tem_lancamento = any(ws.cell(lin, col).value not in (None, "") for col in colunas_dias)
+        tem_lancamento = any(
+            ws.cell(lin, col).value not in (None, "") for col in colunas_dias
+        )
         if matricula is None:
             if tem_lancamento:
-                erros.append(f"Linha {lin}: colaborador '{nome.strip()}' sem matrícula em MATRICULAS.")
+                erros.append(
+                    f"Linha {lin}: colaborador '{nome.strip()}' sem matrícula em MATRICULAS."
+                )
             continue
 
         for col, dia in colunas_dias.items():
@@ -135,7 +146,9 @@ def ler_escala(caminho, mes, ano):
             except ValueError:
                 codigo = None
             if codigo not in CODIGOS:
-                erros.append(f"Célula {celula.coordinate} ({nome.strip()}, dia {dia}): código '{valor}' desconhecido.")
+                erros.append(
+                    f"Célula {celula.coordinate} ({nome.strip()}, dia {dia}): código '{valor}' desconhecido."
+                )
                 continue
 
             data = datetime(ano, mes, dia)
@@ -143,7 +156,9 @@ def ler_escala(caminho, mes, ano):
                 registros.append((matricula, data, data, inicio, fim))
 
     if erros:
-        raise ValueError("Problemas encontrados na escala:\n  - " + "\n  - ".join(erros))
+        raise ValueError(
+            "Problemas encontrados na escala:\n  - " + "\n  - ".join(erros)
+        )
 
     # Ordem da carga: data, hora de início, matrícula
     registros.sort(key=lambda r: (r[1], r[3], r[0]))
@@ -177,11 +192,19 @@ def gravar_carga(registros, caminho_saida):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Gera a Carga de Sobreaviso a partir da Escala.")
+    parser = argparse.ArgumentParser(
+        description="Gera a Carga de Sobreaviso a partir da Escala."
+    )
     parser.add_argument("escala", nargs="?", help="Arquivo da escala (.xlsx)")
-    parser.add_argument("--mes", type=int, help="Mês da escala (1-12). Padrão: lido do nome do arquivo")
-    parser.add_argument("--ano", type=int, help="Ano da escala. Padrão: lido do nome do arquivo")
-    parser.add_argument("--saida", help="Arquivo de saída. Padrão: Carga_Sobreaviso_MM_AAAA.xlsx")
+    parser.add_argument(
+        "--mes", type=int, help="Mês da escala (1-12). Padrão: lido do nome do arquivo"
+    )
+    parser.add_argument(
+        "--ano", type=int, help="Ano da escala. Padrão: lido do nome do arquivo"
+    )
+    parser.add_argument(
+        "--saida", help="Arquivo de saída. Padrão: Carga_Sobreaviso_MM_AAAA.xlsx"
+    )
     args = parser.parse_args()
 
     pasta = Path(__file__).resolve().parent
@@ -189,7 +212,9 @@ def main():
         escala = Path(args.escala)
     else:
         candidatos = sorted(
-            p for p in pasta.glob("Escala Sobreaviso*.xlsx") if not p.name.startswith("~$")
+            p
+            for p in pasta.glob("Escala Sobreaviso*.xlsx")
+            if not p.name.startswith("~$")
         )
         if not candidatos:
             sys.exit("Nenhum arquivo 'Escala Sobreaviso*.xlsx' encontrado na pasta.")
@@ -199,9 +224,15 @@ def main():
     mes = args.mes or mes
     ano = args.ano or ano
     if not mes or not ano:
-        sys.exit("Não consegui identificar mês/ano pelo nome do arquivo. Use --mes e --ano.")
+        sys.exit(
+            "Não consegui identificar mês/ano pelo nome do arquivo. Use --mes e --ano."
+        )
 
-    saida = Path(args.saida) if args.saida else escala.parent / f"Carga_Sobreaviso_{mes:02d}_{ano}.xlsx"
+    saida = (
+        Path(args.saida)
+        if args.saida
+        else escala.parent / f"Carga_Sobreaviso_{mes:02d}_{ano}.xlsx"
+    )
 
     try:
         registros = ler_escala(escala, mes, ano)
@@ -211,7 +242,9 @@ def main():
     try:
         gravar_carga(registros, saida)
     except PermissionError:
-        sys.exit(f"ERRO: não consegui salvar '{saida}'. Feche o arquivo no Excel e tente de novo.")
+        sys.exit(
+            f"ERRO: não consegui salvar '{saida}'. Feche o arquivo no Excel e tente de novo."
+        )
 
     print(f"Escala lida : {escala.name} ({mes:02d}/{ano})")
     print(f"Carga gerada: {saida} ({len(registros)} linhas)")
